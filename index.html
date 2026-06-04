@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Order Tracker</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f3; color: #1a1a1a; min-height: 100vh; padding: 1.5rem; }
+  .wrap { max-width: 780px; margin: 0 auto; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 10px; }
+  .topbar h1 { font-size: 20px; font-weight: 500; display: flex; align-items: center; gap: 8px; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 1.5rem; }
+  .stat { background: #fff; border-radius: 8px; border: 0.5px solid #e0e0e0; padding: .8rem 1rem; }
+  .stat-label { font-size: 12px; color: #666; margin-bottom: 3px; }
+  .stat-value { font-size: 22px; font-weight: 500; }
+  .form-card { background: #fff; border: 0.5px solid #e0e0e0; border-radius: 12px; padding: 1rem 1.25rem; margin-bottom: 1.25rem; }
+  .form-card h2 { font-size: 15px; font-weight: 500; margin-bottom: 12px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .form-row.three { grid-template-columns: 1fr 1fr 1fr; }
+  .form-row.full { grid-template-columns: 1fr; }
+  label { font-size: 12px; color: #555; display: block; margin-bottom: 4px; }
+  select, input[type=text] { width: 100%; font-size: 13px; padding: 8px 10px; border: 0.5px solid #ccc; border-radius: 8px; background: #fff; color: #1a1a1a; outline: none; }
+  select:focus, input[type=text]:focus { border-color: #666; }
+  .cb-row { display: flex; align-items: center; gap: 8px; height: 36px; margin-top: 20px; }
+  .cb-row input[type=checkbox] { width: 16px; height: 16px; cursor: pointer; accent-color: #BA7517; }
+  .cb-row span { font-size: 13px; font-weight: 500; }
+  .qb-label { font-size: 11px; color: #854F0B; background: #FAEEDA; padding: 2px 8px; border-radius: 999px; font-weight: 500; }
+  .form-actions { display: flex; gap: 8px; margin-top: 12px; }
+  .btn-primary { font-size: 13px; padding: 8px 20px; background: #1a1a1a; color: #fff; border: none; border-radius: 8px; cursor: pointer; }
+  .btn-primary:hover { background: #333; }
+  .btn-ghost { font-size: 13px; padding: 8px 14px; background: transparent; border: 0.5px solid #ccc; border-radius: 8px; cursor: pointer; color: #555; }
+  .btn-ghost:hover { background: #f5f5f3; }
+  .btn-summary { font-size: 13px; padding: 8px 14px; background: transparent; border: 0.5px solid #ccc; border-radius: 8px; cursor: pointer; color: #1a1a1a; display: flex; align-items: center; gap: 6px; }
+  .btn-summary:hover { background: #f0f0ee; }
+  .filters { display: flex; gap: 8px; margin-bottom: 1rem; flex-wrap: wrap; }
+  .pill { font-size: 12px; padding: 5px 14px; border-radius: 999px; border: 0.5px solid #ccc; cursor: pointer; background: transparent; color: #666; }
+  .pill.active { background: #eee; color: #1a1a1a; border-color: #999; }
+  .order-list { display: flex; flex-direction: column; gap: 8px; }
+  .order-card { background: #fff; border: 0.5px solid #e0e0e0; border-radius: 12px; padding: .9rem 1.1rem; }
+  .order-card.is-qb { border-left: 3px solid #EF9F27; }
+  .order-card.is-ordered { opacity: 0.55; }
+  .order-top { display: grid; grid-template-columns: 1fr auto; align-items: start; gap: 8px; }
+  .order-meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 5px; }
+  .order-name { font-size: 14px; font-weight: 500; }
+  .order-sub { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .order-customer { font-size: 12px; color: #666; }
+  .order-date { font-size: 11px; color: #999; }
+  .badge { font-size: 11px; font-weight: 500; padding: 3px 9px; border-radius: 999px; display: inline-block; white-space: nowrap; }
+  .badge-none { background: #F1EFE8; color: #444441; }
+  .badge-tyson { background: #E6F1FB; color: #0C447C; }
+  .badge-megan { background: #EEEDFE; color: #3C3489; }
+  .badge-ordered { background: #EAF3DE; color: #27500A; }
+  .badge-qb { background: #FAEEDA; color: #633806; }
+  .order-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+  .assign-sel { font-size: 12px; padding: 5px 8px; border: 0.5px solid #ccc; border-radius: 8px; background: #fff; cursor: pointer; }
+  .del-btn { font-size: 12px; padding: 5px 9px; cursor: pointer; color: #999; border: 0.5px solid #e0e0e0; border-radius: 8px; background: transparent; }
+  .del-btn:hover { color: #c0392b; border-color: #c0392b; }
+  .qb-toggle { font-size: 11px; padding: 4px 10px; cursor: pointer; border: 0.5px solid #EF9F27; border-radius: 999px; background: transparent; color: #854F0B; }
+  .qb-toggle.on { background: #FAEEDA; }
+  .ordered-note { font-size: 11px; color: #999; margin-top: 4px; font-style: italic; }
+  .empty { text-align: center; padding: 2.5rem 1rem; color: #aaa; font-size: 14px; }
+  .dup-warn { font-size: 12px; color: #c0392b; margin-top: 6px; display: none; }
+  .summary-overlay { display: none; margin-top: 1.5rem; }
+  .summary-overlay.visible { display: block; }
+  .summary-box { background: #fff; border: 0.5px solid #e0e0e0; border-radius: 12px; overflow: hidden; }
+  .summary-toolbar { display: flex; align-items: center; justify-content: space-between; padding: .75rem 1rem; border-bottom: 0.5px solid #e0e0e0; background: #f5f5f3; }
+  .summary-toolbar span { font-size: 13px; font-weight: 500; }
+  .summary-toolbar-btns { display: flex; gap: 8px; }
+  .copy-btn { font-size: 12px; padding: 5px 12px; cursor: pointer; background: transparent; border: 0.5px solid #ccc; border-radius: 8px; display: flex; align-items: center; gap: 5px; }
+  .close-btn { font-size: 12px; padding: 5px 12px; cursor: pointer; background: transparent; border: 0.5px solid #ccc; border-radius: 8px; }
+  .summary-content { padding: 1.25rem; font-size: 13px; line-height: 1.7; white-space: pre-wrap; }
+  .footer-note { font-size: 11px; color: #aaa; text-align: center; margin-top: 2rem; }
+  @media (max-width: 600px) {
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .form-row.three { grid-template-columns: 1fr 1fr; }
+    .order-top { grid-template-columns: 1fr; }
+    .order-actions { justify-content: flex-start; margin-top: 8px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <h1>📦 Order tracker</h1>
+    <button class="btn-summary" id="summary-btn">✉️ Generate summary</button>
+  </div>
+
+  <div class="form-card">
+    <h2>+ Add new order</h2>
+    <div class="form-row three">
+      <div>
+        <label for="f-customer">Customer</label>
+        <select id="f-customer">
+          <option value="">— select —</option>
+          <option>ASSC</option>
+          <option>Intech</option>
+          <option>Iron</option>
+          <option>Dickson</option>
+          <option>Codding</option>
+          <option>COAC</option>
+          <option>James Long</option>
+        </select>
+      </div>
+      <div>
+        <label for="f-assignee">Assign to</label>
+        <select id="f-assignee">
+          <option value="">Unassigned</option>
+          <option value="Tyson">Tyson</option>
+          <option value="Megan">Megan</option>
+        </select>
+      </div>
+      <div>
+        <div class="cb-row">
+          <input type="checkbox" id="f-qb">
+          <span>Quick Build</span>
+          <span class="qb-label">QB</span>
+        </div>
+      </div>
+    </div>
+    <div class="form-row full">
+      <div>
+        <label for="f-job">Job name / description</label>
+        <input type="text" id="f-job" placeholder="e.g. Q3 bulk order — 500 units">
+        <div class="dup-warn" id="dup-warn">⚠️ A similar order already exists — check the list before adding.</div>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="btn-primary" id="add-btn">Add order</button>
+      <button class="btn-ghost" id="cancel-btn">Clear</button>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="stat-label">Total open</div><div class="stat-value" id="s-total">0</div></div>
+    <div class="stat"><div class="stat-label">Quick builds</div><div class="stat-value" style="color:#BA7517" id="s-qb">0</div></div>
+    <div class="stat"><div class="stat-label">Tyson</div><div class="stat-value" style="color:#185FA5" id="s-tyson">0</div></div>
+    <div class="stat"><div class="stat-label">Megan</div><div class="stat-value" style="color:#534AB7" id="s-megan">0</div></div>
+  </div>
+
+  <div class="filters" id="filters">
+    <button class="pill active" data-filter="all">All open</button>
+    <button class="pill" data-filter="qb">Quick builds</button>
+    <button class="pill" data-filter="none">Unassigned</button>
+    <button class="pill" data-filter="Tyson">Tyson</button>
+    <button class="pill" data-filter="Megan">Megan</button>
+    <button class="pill" data-filter="ordered">Ordered today</button>
+  </div>
+
+  <div class="order-list" id="order-list"></div>
+
+  <div class="summary-overlay" id="summary-overlay">
+    <div class="summary-box">
+      <div class="summary-toolbar">
+        <span>✉️ Daily summary — ready to copy &amp; forward</span>
+        <div class="summary-toolbar-btns">
+          <button class="copy-btn" id="copy-btn">📋 <span id="copy-label">Copy</span></button>
+          <button class="close-btn" id="close-summary-btn">✕</button>
+        </div>
+      </div>
+      <div class="summary-content" id="summary-content"></div>
+    </div>
+  </div>
+
+  <div class="footer-note">Orders auto-remove after 30 days · Ordered items clear overnight</div>
+</div>
+
+<script>
+const STORAGE_KEY = 'orders-tracker-v1';
+const THIRTY_DAYS = 30*24*60*60*1000;
+let orders = [];
+let activeFilter = 'all';
+
+function todayStr(){const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();}
+function fmtDateNice(){return new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'});}
+function fmtDate(ts){return new Date(ts).toLocaleDateString('en-US',{month:'short',day:'numeric'});}
+function genId(){return 'ord-'+Date.now()+'-'+Math.floor(Math.random()*9999);}
+function isDupe(job,customer){const norm=s=>s.trim().toLowerCase();return orders.some(o=>o.status!=='ordered'&&norm(o.job)===norm(job)&&o.customer===customer);}
+
+function load(){
+  try{const raw=localStorage.getItem(STORAGE_KEY);if(raw)orders=JSON.parse(raw);}catch(e){orders=[];}
+  purge();render();
+}
+
+function save(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(orders));}catch(e){}}
+
+function purge(){
+  const cutoff=Date.now()-THIRTY_DAYS;const today=todayStr();
+  orders=orders.filter(o=>{
+    if(o.added<cutoff)return false;
+    if(o.status==='ordered'&&o.orderedDate!==today)return false;
+    return true;
+  });
+}
+
+function buildSummary(){
+  const open=orders.filter(o=>o.status!=='ordered');
+  const qb=open.filter(o=>o.qb);
+  const regular=open.filter(o=>!o.qb);
+  const tysonOrders=open.filter(o=>o.assignee==='Tyson');
+  const meganOrders=open.filter(o=>o.assignee==='Megan');
+  const unassigned=open.filter(o=>!o.assignee);
+  let lines=[];
+  lines.push(`Subject: Daily order summary — ${open.length} open${qb.length?', '+qb.length+' quick build'+(qb.length>1?'s':''):''}`);
+  lines.push('');lines.push(`Good morning — here's where things stand as of ${fmtDateNice()}.`);lines.push('');
+  if(qb.length>0){lines.push(`⚡ QUICK BUILDS (${qb.length}) — order today`);lines.push('─'.repeat(40));qb.forEach(o=>{lines.push(`  • ${o.job} (${o.customer}) — ${o.assignee||'Unassigned'}`);});lines.push('');}
+  if(regular.length>0){lines.push(`OPEN ORDERS (${regular.length})`);lines.push('─'.repeat(40));regular.forEach(o=>{lines.push(`  • ${o.job} (${o.customer}) — ${o.assignee||'Unassigned'} · Added ${fmtDate(o.added)}`);});lines.push('');}
+  if(open.length===0){lines.push('No open orders — all clear!');lines.push('');}
+  lines.push('─'.repeat(40));
+  lines.push(`Total open: ${open.length}   |   Tyson: ${tysonOrders.length}   |   Megan: ${meganOrders.length}   |   Unassigned: ${unassigned.length}`);
+  lines.push('');lines.push('Reply with any updates.');
+  return lines.join('\n');
+}
+
+function render(){
+  purge();
+  const today=todayStr();
+  const open=orders.filter(o=>o.status!=='ordered');
+  document.getElementById('s-total').textContent=open.length;
+  document.getElementById('s-qb').textContent=open.filter(o=>o.qb).length;
+  document.getElementById('s-tyson').textContent=open.filter(o=>o.assignee==='Tyson').length;
+  document.getElementById('s-megan').textContent=open.filter(o=>o.assignee==='Megan').length;
+
+  const filtered=orders.filter(o=>{
+    if(activeFilter==='all')return o.status!=='ordered';
+    if(activeFilter==='qb')return o.qb&&o.status!=='ordered';
+    if(activeFilter==='none')return !o.assignee&&o.status!=='ordered';
+    if(activeFilter==='ordered')return o.status==='ordered'&&o.orderedDate===today;
+    return o.assignee===activeFilter&&o.status!=='ordered';
+  });
+
+  const list=document.getElementById('order-list');
+  if(filtered.length===0){list.innerHTML='<div class="empty">📭 No orders here</div>';return;}
+
+  const sorted=[...filtered].sort((a,b)=>{if(a.qb&&!b.qb)return -1;if(!a.qb&&b.qb)return 1;return b.added-a.added;});
+
+  list.innerHTML=sorted.map(o=>{
+    const isOrdered=o.status==='ordered';
+    const assignBadge=isOrdered?'<span class="badge badge-ordered">✓ Ordered</span>':o.assignee==='Tyson'?'<span class="badge badge-tyson">Tyson</span>':o.assignee==='Megan'?'<span class="badge badge-megan">Megan</span>':'<span class="badge badge-none">Unassigned</span>';
+    const qbBadge=o.qb?'<span class="badge badge-qb">⚡ QB</span>':'';
+    const orderedNote=isOrdered?'<div class="ordered-note">Ordered today — clears overnight</div>':'';
+    return `<div class="order-card${o.qb&&!isOrdered?' is-qb':''}${isOrdered?' is-ordered':''}">
+      <div class="order-top">
+        <div>
+          <div class="order-meta"><span class="order-name">${o.job}</span>${assignBadge}${qbBadge}</div>
+          <div class="order-sub">
+            <span class="order-customer">🏢 ${o.customer}</span>
+            <span class="order-date">Added ${fmtDate(o.added)}</span>
+          </div>${orderedNote}
+        </div>
+        <div class="order-actions">
+          ${!isOrdered?`<button class="qb-toggle${o.qb?' on':''}" data-id="${o.id}">⚡ ${o.qb?'QB on':'QB'}</button>`:''}
+          ${!isOrdered?`<select class="assign-sel" data-id="${o.id}">
+            <option value="" ${!o.assignee?'selected':''}>Unassigned</option>
+            <option value="Tyson" ${o.assignee==='Tyson'?'selected':''}>Tyson</option>
+            <option value="Megan" ${o.assignee==='Megan'?'selected':''}>Megan</option>
+            <option value="__ordered__">Mark ordered</option>
+          </select>`:'<span style="font-size:12px;color:#999">Ordered</span>'}
+          <button class="del-btn" data-id="${o.id}" title="Remove">🗑</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  list.querySelectorAll('.assign-sel').forEach(sel=>{sel.addEventListener('change',e=>{const id=e.target.dataset.id;const val=e.target.value;const o=orders.find(x=>x.id===id);if(!o)return;if(val==='__ordered__'){o.status='ordered';o.orderedDate=todayStr();}else{o.assignee=val;o.status='open';}save();render();});});
+  list.querySelectorAll('.qb-toggle').forEach(btn=>{btn.addEventListener('click',e=>{const id=e.currentTarget.dataset.id;const o=orders.find(x=>x.id===id);if(!o)return;o.qb=!o.qb;save();render();});});
+  list.querySelectorAll('.del-btn').forEach(btn=>{btn.addEventListener('click',e=>{const id=e.currentTarget.dataset.id;orders=orders.filter(x=>x.id!==id);save();render();});});
+}
+
+document.getElementById('add-btn').addEventListener('click',()=>{
+  const customer=document.getElementById('f-customer').value;
+  const job=document.getElementById('f-job').value.trim();
+  const assignee=document.getElementById('f-assignee').value;
+  const qb=document.getElementById('f-qb').checked;
+  const warn=document.getElementById('dup-warn');
+  if(!customer||!job){document.getElementById(customer?'f-job':'f-customer').focus();return;}
+  if(isDupe(job,customer)){warn.style.display='block';return;}
+  warn.style.display='none';
+  orders.unshift({id:genId(),customer,job,assignee,qb,added:Date.now(),status:'open',orderedDate:null});
+  save();
+  document.getElementById('f-customer').value='';
+  document.getElementById('f-job').value='';
+  document.getElementById('f-assignee').value='';
+  document.getElementById('f-qb').checked=false;
+  render();
+});
+
+document.getElementById('f-job').addEventListener('input',()=>{document.getElementById('dup-warn').style.display='none';});
+document.getElementById('cancel-btn').addEventListener('click',()=>{document.getElementById('f-customer').value='';document.getElementById('f-job').value='';document.getElementById('f-assignee').value='';document.getElementById('f-qb').checked=false;document.getElementById('dup-warn').style.display='none';});
+document.getElementById('filters').addEventListener('click',e=>{const pill=e.target.closest('.pill');if(!pill)return;activeFilter=pill.dataset.filter;document.querySelectorAll('.pill').forEach(p=>p.classList.remove('active'));pill.classList.add('active');render();});
+document.getElementById('summary-btn').addEventListener('click',()=>{document.getElementById('summary-content').textContent=buildSummary();document.getElementById('summary-overlay').classList.add('visible');document.getElementById('copy-label').textContent='Copy';});
+document.getElementById('copy-btn').addEventListener('click',()=>{navigator.clipboard.writeText(document.getElementById('summary-content').textContent).then(()=>{document.getElementById('copy-label').textContent='Copied!';setTimeout(()=>{document.getElementById('copy-label').textContent='Copy';},2000);});});
+document.getElementById('close-summary-btn').addEventListener('click',()=>{document.getElementById('summary-overlay').classList.remove('visible');});
+
+load();
+</script>
+</body>
+</html>
